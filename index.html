@@ -1,958 +1,327 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Нейромануфактура</title>
 <meta name="description" content="Нейромануфактура подключается к CRM, 1С и почте и к утру собирает картину: заявки, оплаты, встречи, риски.">
 <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-
-    :root {
-        --bg-dark: #0f1419;
-        --bg-card: #1a1f2e;
-        --line: #2a3441;
-        --text: #e4e7eb;
-        --muted: #8b95a5;
-        --cyan: #00d9ff;
-        --magenta: #ff006e;
-        --purple: #a855f7;
-        --green: #10b981;
-        --mono: 'SF Mono', 'Consolas', 'Menlo', monospace;
-    }
-
-    html { scroll-behavior: smooth; overflow-x: clip; }
-    section[id] { scroll-margin-top: 88px; }
-
-    body {
-        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        background: var(--bg-dark);
-        color: var(--text);
-        line-height: 1.5;
-        -webkit-font-smoothing: antialiased;
-        overflow-x: hidden;
-        color-scheme: dark;
-    }
-
-    body::before {
-        content: '';
-        position: fixed;
-        inset: 0;
-        background:
-            radial-gradient(900px 500px at 80% 10%, rgba(0, 217, 255, 0.08), transparent 60%),
-            radial-gradient(700px 480px at 10% 80%, rgba(168, 85, 247, 0.07), transparent 65%);
-        pointer-events: none;
-        z-index: 0;
-    }
-
-    .container { max-width: 1120px; margin: 0 auto; padding: 0 32px; position: relative; z-index: 1; }
-
-    a:focus-visible, .btn:focus-visible {
-        outline: 2px solid var(--cyan);
-        outline-offset: 3px;
-    }
-
-    header {
-        position: fixed; top: 0; left: 0; width: 100%;
-        background: rgba(15, 20, 25, 0.9);
-        backdrop-filter: blur(16px);
-        border-bottom: 1px solid var(--line);
-        z-index: 100;
-    }
-    nav { display: flex; justify-content: space-between; align-items: center; height: 64px; gap: 24px; }
-    .logo {
-        font-size: clamp(13px, 1.15vw, 15px); font-weight: 700; letter-spacing: 0.01em;
-        line-height: 1.25; white-space: nowrap;
-        color: var(--cyan);
-        text-shadow: 0 0 20px rgba(0, 217, 255, 0.5);
-        text-decoration: none;
-    }
-    .nav-links { display: flex; gap: 36px; list-style: none; }
-    .nav-links a {
-        color: var(--muted); text-decoration: none; font-size: 14px;
-        transition: color .3s; position: relative;
-    }
-    .nav-links a::after {
-        content: '';
-        position: absolute;
-        bottom: -4px; left: 0; width: 0; height: 2px;
-        background: var(--cyan);
-        transition: width .3s;
-        box-shadow: 0 0 10px var(--cyan);
-    }
-    .nav-links a:hover { color: var(--text); }
-    .nav-links a:hover::after { width: 100%; }
-
-    .btn {
-        display: inline-block; padding: 12px 28px; border-radius: 6px;
-        font-size: 14px; font-weight: 600; text-decoration: none;
-        transition: transform .2s cubic-bezier(0.23, 1, 0.32, 1), box-shadow .2s cubic-bezier(0.23, 1, 0.32, 1); cursor: pointer;
-        position: relative; overflow: hidden;
-    }
-    .btn-primary {
-        background: linear-gradient(135deg, var(--cyan), var(--purple));
-        color: #0f1419;
-        box-shadow: 0 0 20px rgba(0, 217, 255, 0.3);
-    }
-    .btn-primary::before {
-        content: '';
-        position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
-        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
-        transition: left .5s;
-    }
-    .btn-primary:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 10px 28px rgba(0, 217, 255, 0.35);
-    }
-    .btn-primary:hover::before { left: 100%; }
-    .btn-primary:active { transform: translateY(1px) scale(0.98); }
-
-    .btn-ghost {
-        border: 1px solid var(--line); color: var(--text);
-        background: transparent;
-    }
-    .btn-ghost:hover {
-        border-color: var(--cyan);
-        box-shadow: 0 0 20px rgba(0, 217, 255, 0.2);
-    }
-
-    section.hero { padding: 160px 32px 80px; position: relative; }
-    .hero::after {
-        content: '';
-        position: absolute;
-        top: 50%; right: -200px;
-        width: 600px; height: 600px;
-        background: radial-gradient(circle, rgba(0, 217, 255, 0.15) 0%, transparent 70%);
-        filter: blur(80px);
-        pointer-events: none;
-    }
-
-    .eyebrow {
-        font-family: var(--mono); font-size: 13px; color: var(--cyan);
-        letter-spacing: 0.15em; margin-bottom: 28px;
-        display: inline-block;
-    }
-
-    .hero h1 {
-        font-size: 64px; font-weight: 700; line-height: 1.05;
-        letter-spacing: -0.03em; margin-bottom: 28px; max-width: 820px;
-        position: relative;
-    }
-    .hero h1 .highlight {
-        color: var(--cyan);
-        background: linear-gradient(135deg, var(--cyan), var(--magenta));
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-        background-size: 100% 100%;
-    }
-
-    .hero .sub {
-        font-size: 20px; color: var(--muted); max-width: 620px;
-        margin-bottom: 44px; line-height: 1.6;
-    }
-    .hero-cta { display: flex; gap: 16px; flex-wrap: wrap; }
-
-    .stage {
-        position: relative;
-        perspective: 1400px;
-        margin-top: 48px;
-        padding: 28px 12px 64px;
-    }
-    .stage-floor {
-        position: absolute;
-        z-index: 0;
-        left: -8%;
-        right: -8%;
-        bottom: 8px;
-        height: 240px;
-        background-image:
-            linear-gradient(rgba(0, 217, 255, 0.28) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(0, 217, 255, 0.28) 1px, transparent 1px);
-        background-size: 52px 52px;
-        transform: rotateX(72deg);
-        transform-origin: center top;
-        -webkit-mask-image: linear-gradient(#000 10%, transparent 80%);
-        mask-image: linear-gradient(#000 10%, transparent 80%);
-        pointer-events: none;
-        opacity: 0.45;
-    }
-    .slab {
-        position: relative;
-        z-index: 1;
-        transform: rotateX(12deg) rotateY(-16deg);
-        transform-style: preserve-3d;
-        transition: transform .45s cubic-bezier(0.23, 1, 0.32, 1);
-    }
-    .slab-side, .slab-bottom {
-        position: absolute;
-        pointer-events: none;
-    }
-    .slab-side {
-        top: 0; bottom: 0; right: 0;
-        width: 22px;
-        background: linear-gradient(90deg, #101820, #2a3c52);
-        transform-origin: right center;
-        transform: rotateY(-90deg);
-    }
-    .slab-bottom {
-        left: 0; right: 0; bottom: 0;
-        height: 22px;
-        background: linear-gradient(#0c1218, #1c2a3a);
-        transform-origin: center bottom;
-        transform: rotateX(90deg);
-    }
-    .terminal {
-        position: relative;
-        background:
-            linear-gradient(160deg, rgba(255,255,255,0.06), transparent 38%),
-            var(--bg-card);
-        border: 1px solid rgba(0, 217, 255, 0.28);
-        border-radius: 14px;
-        overflow: hidden;
-        transform: translateZ(1px);
-        box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.14),
-            0 30px 50px rgba(0, 0, 0, 0.45);
-    }
-
-    .terminal::before {
-        content: '';
-        position: absolute;
-        top: 0; left: 0; right: 0; height: 1px;
-        background: linear-gradient(90deg, transparent, var(--cyan), transparent);
-        animation: scanline 3s linear infinite;
-    }
-
-    @keyframes scanline {
-        0% { transform: translateX(-100%); }
-        100% { transform: translateX(100%); }
-    }
-
-    .terminal-bar {
-        display: flex; align-items: center; gap: 8px;
-        padding: 14px 18px;
-        border-bottom: 1px solid var(--line);
-        background: rgba(0, 0, 0, 0.3);
-    }
-    .dot {
-        width: 11px; height: 11px; border-radius: 50%;
-        flex-shrink: 0;
-    }
-    .dot:nth-child(1) { background: #ff5f57; }
-    .dot:nth-child(2) { background: #febc2e; }
-    .dot:nth-child(3) { background: #28c840; }
-
-    .terminal-title {
-        margin-left: 12px; font-family: var(--mono); font-size: 12px;
-        color: var(--cyan);
-        text-shadow: 0 0 10px rgba(0, 217, 255, 0.5);
-    }
-    .terminal-body {
-        padding: 28px; font-family: var(--mono); font-size: 14px; line-height: 1.7;
-        position: relative;
-    }
-    .t-line {
-        display: flex;
-        gap: 8px;
-        padding: 6px 0;
-        opacity: 0;
-        animation: typewriter 0.5s forwards;
-    }
-    .t-line:nth-child(1) { animation-delay: 0.3s; }
-    .t-line:nth-child(2) { animation-delay: 0.7s; }
-    .t-line:nth-child(3) { animation-delay: 1.1s; }
-    .t-line:nth-child(4) { animation-delay: 1.5s; }
-    .t-line:nth-child(5) { animation-delay: 1.9s; }
-
-    @keyframes typewriter {
-        from { opacity: 0; transform: translateY(10px); }
-        to { opacity: 1; transform: translateY(0); }
-    }
-
-    .t-time { color: var(--muted); width: 70px; flex-shrink: 0; }
-    .t-tag { width: 110px; flex-shrink: 0; font-weight: 600; }
-    .tag-ok { color: var(--green); text-shadow: 0 0 10px rgba(16, 185, 129, 0.5); }
-    .tag-warn { color: #f59e0b; text-shadow: 0 0 10px rgba(245, 158, 11, 0.5); }
-    .tag-info { color: var(--cyan); text-shadow: 0 0 10px rgba(0, 217, 255, 0.5); }
-    .t-text { color: var(--text); min-width: 0; }
-    .t-text .num {
-        color: var(--cyan);
-        text-shadow: 0 0 10px rgba(0, 217, 255, 0.5);
-        font-weight: 600;
-    }
-    .terminal-note {
-        margin-top: 16px;
-        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        font-size: 13px;
-        color: var(--muted);
-    }
-
-    section { padding: 120px 0; position: relative; }
-    .section-header { margin-bottom: 72px; max-width: 720px; }
-    .section-label {
-        font-family: var(--mono); font-size: 13px; color: var(--cyan);
-        letter-spacing: 0.15em; margin-bottom: 20px;
-        display: inline-block;
-    }
-    .section-title {
-        font-size: 44px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1;
-    }
-    .section-note {
-        margin-top: 16px;
-        font-size: 16px;
-        color: var(--muted);
-        line-height: 1.55;
-        max-width: 640px;
-    }
-
-    .deck {
-        perspective: 980px;
-        padding: 28px 8px 48px;
-    }
-    .problems-grid {
-        display: grid; grid-template-columns: repeat(3, 1fr);
-        gap: 18px;
-        transform: rotateX(16deg) rotateY(-8deg);
-        transform-style: preserve-3d;
-        transition: transform .45s cubic-bezier(0.23, 1, 0.32, 1);
-    }
-    .problem-item {
-        padding: 32px 28px;
-        background:
-            linear-gradient(165deg, rgba(255,255,255,0.07), transparent 42%),
-            var(--bg-card);
-        border: 1px solid rgba(0, 217, 255, 0.22);
-        border-radius: 14px;
-        position: relative;
-        box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.16),
-            5px 7px 0 #1b3148,
-            6px 10px 0 #122033,
-            7px 14px 0 #0c1622;
-        transition: transform .35s cubic-bezier(0.23, 1, 0.32, 1);
-    }
-    .problem-item:hover { transform: translateZ(22px); }
-    .problem-num {
-        font-family: var(--mono); font-size: 13px; color: var(--cyan);
-        margin-bottom: 20px;
-    }
-    .problem-item h3 { font-size: 19px; font-weight: 600; margin-bottom: 12px; }
-    .problem-item p { font-size: 15px; color: var(--muted); line-height: 1.6; }
-
-    .features {
-        background: linear-gradient(180deg, var(--bg-dark) 0%, #0a0f14 100%);
-    }
-    .feature-row {
-        display: grid; grid-template-columns: 80px 1fr 2fr auto;
-        gap: 32px; align-items: baseline;
-        padding: 36px 0;
-        border-bottom: 1px solid var(--line);
-        transition: background .3s, padding .3s;
-        position: relative;
-    }
-    .feature-row:first-child { border-top: 1px solid var(--line); }
-    .feature-row:hover { background: rgba(0, 217, 255, 0.02); }
-    .feature-row::before {
-        content: '';
-        position: absolute;
-        left: 0; top: 0; bottom: 0; width: 2px;
-        background: var(--cyan);
-        transform: scaleY(0);
-        transition: transform .3s;
-    }
-    .feature-row:hover::before { transform: scaleY(1); }
-
-    .f-num {
-        font-family: var(--mono); font-size: 14px; color: var(--cyan);
-    }
-    .f-name { font-size: 22px; font-weight: 600; }
-    .f-desc { font-size: 15px; color: var(--muted); line-height: 1.6; }
-    .f-status {
-        font-family: var(--mono); font-size: 12px;
-        padding: 6px 14px; border-radius: 20px;
-        border: 1px solid var(--line); white-space: nowrap;
-    }
-    .f-status a { color: inherit; text-decoration: none; }
-    .f-status a:hover { text-decoration: underline; }
-    .f-status.live {
-        color: var(--green);
-        border-color: rgba(16,185,129,0.4);
-        box-shadow: 0 0 15px rgba(16,185,129,0.2);
-    }
-    .f-status.show {
-        color: var(--cyan);
-        border-color: rgba(0, 217, 255, 0.4);
-    }
-    .f-status.dev {
-        color: #f59e0b;
-        border-color: rgba(245,158,11,0.4);
-    }
-
-    .deck-metrics .metrics-grid { transform: rotateX(14deg) rotateY(8deg); }
-    .metrics-grid {
-        display: grid; grid-template-columns: repeat(4, 1fr);
-        gap: 16px;
-        transform-style: preserve-3d;
-        transition: transform .45s cubic-bezier(0.23, 1, 0.32, 1);
-    }
-    .metric {
-        background:
-            linear-gradient(165deg, rgba(255,255,255,0.07), transparent 40%),
-            var(--bg-card);
-        border: 1px solid rgba(168, 85, 247, 0.35);
-        border-radius: 14px;
-        padding: 36px 24px;
-        box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.16),
-            5px 7px 0 #2a2048,
-            6px 10px 0 #1a1430,
-            7px 14px 0 #100c20;
-        transition: transform .35s cubic-bezier(0.23, 1, 0.32, 1);
-    }
-    .metric:hover { transform: translateZ(18px); }
-    .metric-value {
-        font-size: 52px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 8px;
-        color: var(--cyan);
-        background: linear-gradient(135deg, var(--cyan), var(--purple));
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-        line-height: 1.1;
-    }
-    .metric-value span {
-        font-size: 0.42em;
-        font-weight: 600;
-        color: var(--cyan);
-        -webkit-text-fill-color: var(--cyan);
-        background: none;
-        letter-spacing: 0;
-    }
-    .metric-label { font-size: 14px; color: var(--muted); line-height: 1.5; }
-
-    .products-grid {
-        display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 20px;
-    }
-    .product {
-        background:
-            linear-gradient(165deg, rgba(255,255,255,0.07), transparent 42%),
-            var(--bg-card);
-        border: 1px solid rgba(0, 217, 255, 0.22);
-        border-radius: 14px;
-        overflow: hidden;
-        min-width: 0;
-        box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 10px 24px rgba(0,0,0,0.35);
-    }
-    .product video {
-        display: block; width: 100%; height: auto;
-        aspect-ratio: 16 / 9; background: #000;
-    }
-    .product-body { padding: 20px 22px 24px; }
-    .product h3 { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
-    .product p { font-size: 14px; color: var(--muted); line-height: 1.55; }
-    .product .product-warn { margin-top: 10px; font-size: 13px; color: var(--text); }
-
-    .academy-teaser { padding-top: 0; }
-    .academy-card {
-        display: grid; grid-template-columns: minmax(0, 1fr) auto;
-        gap: 24px 40px; align-items: center;
-        padding: 36px 40px;
-        background:
-            linear-gradient(165deg, rgba(255,255,255,0.05), transparent 42%),
-            var(--bg-card);
-        border: 1px solid rgba(0, 217, 255, 0.5);
-        border-radius: 14px;
-        box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 0 32px rgba(0, 217, 255, 0.12), 0 10px 24px rgba(0,0,0,0.35);
-    }
-    .academy-card .f-status { display: inline-block; margin-bottom: 16px; }
-    .academy-card h3 { font-size: 28px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; margin-bottom: 10px; }
-    .academy-card p { font-size: 16px; color: var(--muted); line-height: 1.6; max-width: 640px; }
-    .academy-card .btn-ghost { border-color: rgba(0, 217, 255, 0.5); font-size: 16px; white-space: nowrap; }
-
-    .cta {
-        border-top: 1px solid var(--line);
-        text-align: center;
-        position: relative;
-    }
-    .cta::before {
-        content: '';
-        position: absolute;
-        top: 50%; left: 50%;
-        width: 800px; height: 800px;
-        background: radial-gradient(circle, rgba(168, 85, 247, 0.1) 0%, transparent 70%);
-        transform: translate(-50%, -50%);
-        filter: blur(100px);
-        pointer-events: none;
-    }
-    .cta h2 {
-        font-size: 52px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 20px;
-        position: relative;
-    }
-    .cta p {
-        font-size: 19px; color: var(--muted); max-width: 560px;
-        margin: 0 auto 40px;
-        position: relative;
-    }
-    .yform {
-        background: #fff;
-        border-radius: 12px;
-        overflow: hidden;
-        max-width: 680px;
-        margin: 0 auto;
-        position: relative;
-        text-align: left;
-    }
-    .yform iframe { display: block; border: 0; width: 100%; min-height: 640px; }
-    .form-msg { margin: 16px auto 0; font-size: 15px; color: var(--muted); position: relative; max-width: 560px; }
-    .form-msg a { color: var(--cyan); }
-
-    footer {
-        padding: 48px 0;
-        border-top: 1px solid var(--line);
-        position: relative;
-    }
-    .footer-inner {
-        display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
-        color: var(--muted); font-size: 14px;
-    }
-    .footer-inner a { color: var(--muted); }
-    .footer-inner a:hover { color: var(--text); }
-
-    @media (max-width: 900px) {
-        .container { padding: 0 16px; }
-        nav { height: auto; min-height: 56px; flex-wrap: wrap; padding: 8px 0 0; row-gap: 0; column-gap: 12px; }
-        .nav-links {
-            order: 3; width: 100%;
-            gap: 20px;
-            overflow-x: auto; overscroll-behavior-x: contain;
-            scrollbar-width: none;
-            padding: 0 4px;
-            margin: 0 -4px;
-        }
-        .nav-links::-webkit-scrollbar { display: none; }
-        .nav-links a { display: inline-block; padding: 12px 0; white-space: nowrap; }
-        .nav-links a::after { bottom: 6px; }
-        .logo { margin-right: auto; flex: 1 1 140px; min-width: 0; font-size: 13px; white-space: normal; }
-        .btn { padding: 10px 14px; }
-        section[id] { scroll-margin-top: 120px; }
-        section.hero { padding: 120px 16px 56px; }
-        .hero h1 { font-size: 36px; }
-        .hero .sub { font-size: 17px; margin-bottom: 28px; }
-        .stage { perspective: none; margin-top: 32px; padding: 8px 0 24px; }
-        .stage-floor, .slab-side, .slab-bottom { display: none; }
-        .slab, .problems-grid, .metrics-grid { transform: none; }
-        .problem-item, .metric { box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 10px 24px rgba(0,0,0,0.35); }
-        .problem-item:hover, .metric:hover { transform: none; }
-        .terminal { margin-top: 0; }
-        .terminal-body { padding: 16px; font-size: 13px; }
-        .t-line { flex-wrap: wrap; }
-        .t-time, .t-tag { width: auto; }
-        .problems-grid { grid-template-columns: 1fr; }
-        .feature-row { grid-template-columns: auto 1fr; gap: 8px 16px; }
-        .f-desc { grid-column: 1 / -1; }
-        .f-status { grid-column: 1 / -1; justify-self: start; }
-        .metrics-grid { grid-template-columns: 1fr 1fr; }
-        .metric { padding: 28px 16px; }
-        .metric-value { font-size: 36px; }
-        section { padding: 72px 0; }
-        .section-header { margin-bottom: 36px; }
-        .section-title { font-size: 32px; }
-        .cta h2 { font-size: 32px; }
-        .cta p { font-size: 17px; }
-        .problem-item { padding: 28px 20px; }
-        .products-grid { grid-template-columns: 1fr; }
-        .academy-card { grid-template-columns: 1fr; padding: 28px 20px; }
-        .academy-card h3 { font-size: 24px; }
-        .academy-card .btn-ghost { justify-self: start; }
-    }
-    @media (min-width: 901px) and (max-width: 1100px) {
-        .products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .nav-links { gap: 20px; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        html { scroll-behavior: auto; }
-        *, *::before, *::after {
-            animation: none !important;
-            transition: none !important;
-        }
-        .slab, .problems-grid, .deck-metrics .metrics-grid { transform: none !important; }
-        .problem-item:hover, .metric:hover { transform: none; }
-        .stage-floor { display: none; }
-        .t-line { opacity: 1; }
-    }
+/* Палитра П-33 (вариант Codex): контраст текст/фон по WCAG пересчитан, основной ≥7:1, прочий ≥4.5:1. */
+:root {
+  --white: #ffffff;
+  --paper: #fffdfa;
+  --soft: #f6f4f9;
+  --cream: #fff1df;
+  --lavender: #eee9fa;
+  --ink: #252137;
+  --muted: #5e566a;
+  --accent: #594283;
+  --action: #35264f;
+  --hover: #4a356e;
+  --line: #e7deea;
+  --dark: #221b33;
+  --fog: #e4dcee;
+  --gold: #ffd4a3;
+  --peach: #fff0dc;
+  --amber: #784916;
+  --rose: #fce9eb;
+  --risk: #8a3444;
+  --green: #e8f3eb;
+  --forest: #29583e;
+  --sun-core: #fff7d2;
+  --sun-edge: #ffc68c;
+  --sun-rim: #f7b3a5;
+  --shadow: #34234b19;
+  --clear: #ffffff00;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--white); color: var(--ink); font: 500 16px/1.6 Manrope, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+h1, h2, h3, p { margin: 0; }
+a { color: inherit; text-underline-offset: .22em; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.wrap { width: min(1200px, calc(100% - 96px)); margin-inline: auto; }
+header { background: var(--white); border-bottom: 1px solid var(--line); }
+.nav { min-height: 75px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.logo { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-weight: 800; letter-spacing: -.04em; text-decoration: none; }
+.logo i { width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(145deg,var(--sun-core),var(--sun-edge) 47%,var(--sun-rim)); }
+nav ul { display: flex; align-items: center; gap: 22px; padding: 0; list-style: none; margin: 0; }
+nav a { font-size: 13px; color: var(--muted); text-decoration: none; white-space: nowrap; }
+nav a:hover { text-decoration: underline; }
+.btn { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; border-radius: 999px; padding: 12px 20px; text-decoration: none; font-size: 14px; font-weight: 800; border: 1px solid var(--line); min-height: 46px; }
+.btn-primary { color: var(--white); background: var(--action); border-color: var(--action); }
+.btn-primary:hover { background: var(--hover); }
+.btn-secondary { color: var(--accent); background: var(--white); }
+.btn-secondary:hover { background: var(--lavender); }
+.btn-primary:focus-visible { outline-color: var(--accent); }
+.hero { background: var(--paper); overflow: hidden; }
+.hero > .wrap { display: grid; grid-template-columns: 1.1fr .9fr; align-items: center; gap: 48px; padding-block: 65px 68px; }
+.intro { position: relative; z-index: 1; }
+.eyebrow, .sec-num { font-size: 12px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); }
+.eyebrow { display: inline-block; padding: 6px 12px; border-radius: 999px; background: var(--lavender); }
+h1 { margin: 18px 0 20px; font-size: clamp(42px, 5.35vw, 80px); line-height: 1.02; letter-spacing: -.075em; font-weight: 600; }
+h1 span { color: var(--accent); }
+.lead { max-width: 49ch; font-size: clamp(16px, 1.55vw, 20px); color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 25px; }
+.note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 13px; font-size: 13px; color: var(--muted); }
+.badge { display: inline-block; width: fit-content; white-space: nowrap; border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 800; }
+.b-dev { color: var(--amber); background: var(--peach); }
+.b-meet, .b-pilot { color: var(--accent); background: var(--lavender); }
+.b-work { color: var(--forest); background: var(--green); }
+.report-stage { position: relative; display: grid; place-items: center; isolation: isolate; min-width: 0; }
+.sun { position: absolute; z-index: -1; width: clamp(370px,45vw,660px); aspect-ratio: 1; top: 50%; left: 54%; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle at 48% 48%,var(--sun-core) 12%,var(--sun-edge) 60%,var(--sun-rim) 68%,var(--clear) 75%); }
+.sun::before, .sun::after { content: ""; position: absolute; inset: 7%; border-radius: 50%; border: 1px solid var(--white); opacity: .6; }
+.sun::after { inset: 3%; }
+.report { width: min(100%,410px); background: var(--white); border-radius: 25px; border: 1px solid var(--line); padding: 17px; box-shadow: 0 18px 58px var(--shadow); }
+.report-head { display: flex; gap: 8px; justify-content: space-between; align-items: center; padding: 3px 3px 12px; letter-spacing: -.025em; }
+.time { color: var(--accent); font-weight: 800; font-size: 13px; background: var(--lavender); padding: 3px 9px; border-radius: 8px; }
+.report ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.report li { background: var(--soft); width: fit-content; max-width: 100%; border-radius: 12px 12px 12px 3px; padding: 7px 11px; font-size: 13px; line-height: 1.42; }
+.report li:has(.risk) { background: var(--rose); }
+.tag { display: block; color: var(--accent); font-size: 11px; font-weight: 800; }
+.tag.risk { color: var(--risk); }
+.report-foot { color: var(--muted); font-size: 11px; padding: 10px 3px 0; }
+.sources { border-block: 1px solid var(--line); background: var(--white); }
+.sources .wrap { display: flex; gap: 12px 24px; flex-wrap: wrap; align-items: center; padding-block: 16px; color: var(--muted); font-size: 13px; }
+.sources strong { margin-right: auto; color: var(--ink); }
+section { padding-block: 88px; }
+h2 { font-weight: 650; font-size: clamp(34px,4.3vw,59px); line-height: 1.05; letter-spacing: -.065em; margin: 8px 0 13px; }
+h3 { font-size: 19px; font-weight: 800; line-height: 1.23; letter-spacing: -.03em; }
+.sec-lead, .card p, .academy p:not(.sec-num) { color: var(--muted); }
+.grid { display: grid; gap: 14px; margin-top: 27px; }
+.g3 { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.g4 { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.card { min-width: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--white); padding: 20px; }
+.card p { margin-top: 8px; font-size: 14px; }
+#problem > .wrap { display: grid; grid-template-columns: .78fr 1.22fr; column-gap: 50px; align-content: start; align-items: start; }
+#problem .grid { margin: 0; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 24px; }
+#problem .card { border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 14px 0; }
+.alt { background: var(--soft); }
+.card-top { margin-bottom: 14px; }
+#security { color: var(--white); background: var(--dark); }
+#security .sec-num, .fact b { color: var(--gold); }
+#security .sec-lead, .fact p { color: var(--fog); }
+.fact { padding-top: 13px; border-top: 1px solid var(--fog); }
+.fact b { display: block; font-size: 34px; letter-spacing: -.05em; }
+.fact p { font-size: 14px; }
+.product { overflow: hidden; padding: 0; }
+.product .body { padding: 18px 20px 20px; }
+.shot { aspect-ratio: 16 / 9; background: var(--lavender); position: relative; }
+.shot video { display: block; width: 100%; height: 100%; object-fit: cover; background: var(--lavender); }
+.more { margin-top: 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--white); }
+.more summary { cursor: pointer; padding: 15px 20px; color: var(--accent); font-weight: 800; }
+.more .grid { margin: 0; padding: 0 16px 16px; }
+.academy { display: grid; grid-template-columns: 1.2fr .8fr; gap: 25px; align-items: center; padding: clamp(20px,4vw,52px); background: var(--cream); border-radius: 27px; }
+.academy .btn { margin-top: 16px; }
+.academy .card h3 { margin-top: 12px; }
+.cta { text-align: center; background: var(--lavender); }
+.cta .card { max-width: 740px; margin-inline: auto; padding: clamp(19px,5vw,52px); }
+.cta .sec-lead { font-size: 16px; margin: 12px auto 18px; max-width: 44ch; }
+.yform iframe { display: block; border: 0; width: 100%; min-height: 640px; }
+.cta .consent { margin: 12px auto 0; font-size: 12px; max-width: 52ch; }
+.consent a, footer a { color: var(--accent); }
+footer { padding-block: 23px; color: var(--muted); font-size: 13px; }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 9px 24px; }
+@media (max-width: 1100px) {
+  nav ul { gap: 11px; }
+  .wrap { width: min(1200px, calc(100% - 56px)); }
+  .hero > .wrap { gap: 25px; }
+}
+@media (max-width: 900px) {
+  nav { display: none; }
+  .g4 { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #problem > .wrap { column-gap: 24px; }
+}
+@media (max-width: 650px) {
+  .wrap { width: calc(100% - 32px); }
+  .hero > .wrap { grid-template-columns: minmax(0,1fr); gap: 36px; padding-block: 36px; }
+  h1 { font-size: clamp(39px,10.4vw,58px); }
+  .report-stage { padding-inline: 4px; }
+  .sun { width: clamp(365px,72vw,460px); }
+  .sources .wrap { gap: 7px 14px; }
+  .sources strong { flex-basis: 100%; }
+  section { padding-block: 52px; }
+  #problem > .wrap { display: block; }
+  #problem .grid { margin-top: 16px; }
+  .g3, .academy { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 400px) {
+  .nav { min-height: 60px; gap: 8px; }
+  .nav .btn { padding-inline: 10px; font-size: 12px; }
+  .logo { font-size: 15px; }
+  .actions .btn { font-size: 12px; padding-inline: 12px; }
+  .g4 { grid-template-columns: minmax(0,1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
 </style>
 </head>
 <body>
 
 <header>
-    <div class="container">
-        <nav>
-            <a class="logo" href="#start">Нейромануфактура</a>
-            <ul class="nav-links">
-                <li><a href="#problem">Проблема</a></li>
-                <li><a href="#features">Возможности</a></li>
-                <li><a href="#security">Безопасность</a></li>
-                <li><a href="#produkty">Примеры</a></li>
-                <li><a href="academy.html">Обучение</a></li>
-            </ul>
-            <a href="#cta" class="btn btn-primary">Получить доступ</a>
-        </nav>
-    </div>
+  <div class="wrap nav">
+    <a class="logo" href="#start"><i aria-hidden="true"></i>Нейромануфактура</a>
+    <nav aria-label="Разделы"><ul>
+      <li><a href="#problem">Проблема</a></li>
+      <li><a href="#features">Возможности</a></li>
+      <li><a href="#security">Безопасность</a></li>
+      <li><a href="#produkty">Примеры</a></li>
+      <li><a href="#akademiya">Обучение</a></li>
+    </ul></nav>
+    <a class="btn btn-primary" href="#cta">Оставить заявку</a>
+  </div>
 </header>
 
-<section class="hero container" id="start">
-    <div class="eyebrow">// НЕЙРОМАНУФАКТУРА</div>
-    <h1>Бизнес-разведка.<br><span class="highlight">Каждое утро в 08:30.</span></h1>
-    <p class="sub">Нейромануфактура подключается к вашим системам — CRM, 1С, почте — и к утру собирает полную картину: заявки, оплаты, встречи, риски. Вы начинаете день с решений, а не с разбора завалов.</p>
-    <div class="hero-cta">
-        <a href="#cta" class="btn btn-primary">Получить первый отчёт</a>
-        <a href="#features" class="btn btn-ghost">Возможности</a>
+<main>
+<div class="hero" id="start">
+  <div class="wrap">
+    <div class="intro">
+      <p class="eyebrow">ИИ-агенты для руководителя</p>
+      <h1>Бизнес-разведка<br>к началу дня<span>.</span></h1>
+      <p class="lead">Заявки, оплаты, встречи и риски в одной сводке. Разрабатываем утренний доклад, который будет собирать данные из CRM, 1С и почты к 08:30.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="#cta">Оставить заявку</a>
+        <a class="btn btn-secondary" href="#sample">Смотреть пример ↓</a>
+      </div>
+      <p class="note"><span class="badge b-dev">В разработке</span> Утренний доклад и интеграции</p>
     </div>
 
-    <div class="stage">
-        <div class="stage-floor" aria-hidden="true"></div>
-        <div class="slab">
-            <div class="terminal">
-                <div class="terminal-bar">
-                    <div class="dot"></div>
-                    <div class="dot"></div>
-                    <div class="dot"></div>
-                    <div class="terminal-title">утренний отчёт — 08:30</div>
-                </div>
-                <div class="terminal-body">
-                    <div class="t-line"><span class="t-time">08:30</span><span class="t-tag tag-info">[ЗАЯВКИ]</span><span class="t-text">За сутки <span class="num">12</span> новых, из них <span class="num">3</span> горячие. Ночные обработаны за 40 мин.</span></div>
-                    <div class="t-line"><span class="t-time">08:30</span><span class="t-tag tag-ok">[ОПЛАТЫ]</span><span class="t-text">Поступило <span class="num">4</span> счёта на <span class="num">1 260 000 ₽</span>.</span></div>
-                    <div class="t-line"><span class="t-time">08:30</span><span class="t-tag tag-warn">[РИСК]</span><span class="t-text">Просрочен счёт клиента «Север» — поставлено напоминание менеджеру.</span></div>
-                    <div class="t-line"><span class="t-time">08:30</span><span class="t-tag tag-info">[ВСТРЕЧИ]</span><span class="t-text">Протокол готов. <span class="num">3</span> договорённости зафиксированы с датами.</span></div>
-                    <div class="t-line"><span class="t-time">08:30</span><span class="t-tag tag-warn">[ЗАКУПКИ]</span><span class="t-text">Поставщик поднял цену на <span class="num">8%</span>. Найдено <span class="num">2</span> альтернативы дешевле.</span></div>
-                    <p class="terminal-note">Учебный пример. Цифры и названия выдуманы.</p>
-                </div>
-            </div>
-            <div class="slab-side" aria-hidden="true"></div>
-            <div class="slab-bottom" aria-hidden="true"></div>
-        </div>
-    </div>
-</section>
+    <div class="report-stage"><div class="sun" aria-hidden="true"></div><aside id="sample" class="report" aria-label="Учебный пример утреннего отчёта">
+      <div class="report-head"><b>Утренний доклад</b><span class="time">08:30</span></div>
+      <ul>
+        <li><span class="tag">Заявки</span><span>Новые за сутки разобраны, горячие выделены. Ночные ждут ответа менеджера.</span></li>
+        <li><span class="tag">Оплаты</span><span>Поступления сверены со счетами.</span></li>
+        <li><span class="tag risk">Риск</span><span>Просрочен счёт клиента. Нужно внимание менеджера.</span></li>
+        <li><span class="tag">Встречи</span><span>Протокол готов, договорённости зафиксированы с датами.</span></li>
+        <li><span class="tag">Закупки</span><span>Поставщик поднял цену. Найдены альтернативы дешевле.</span></li>
+      </ul>
+      <div class="report-foot">Учебный пример. Данные выдуманы.</div>
+    </aside></div>
+  </div>
+</div>
+<div class="sources"><div class="wrap"><strong>Планируемые источники</strong><span>amoCRM</span><span>Битрикс24</span><span>1С</span><span>InSales</span><span>Почта</span></div></div>
 
 <section id="problem">
-    <div class="container">
-        <div class="section-header">
-            <div class="section-label">01 / ПРОБЛЕМА</div>
-            <h2 class="section-title">Руководитель тонет в операционке</h2>
-        </div>
-        <div class="deck">
-        <div class="problems-grid">
-            <div class="problem-item">
-                <div class="problem-num">01</div>
-                <h3>Данные в 6 системах</h3>
-                <p>CRM, 1С, почта, мессенджеры. Чтобы понять, что происходит, нужно открыть всё и сверить вручную.</p>
-            </div>
-            <div class="problem-item">
-                <div class="problem-num">02</div>
-                <h3>Утро уходит на сбор</h3>
-                <p>Первые 2 часа дня — не на стратегию, а на проверку заявок, оплат и писем.</p>
-            </div>
-            <div class="problem-item">
-                <div class="problem-num">03</div>
-                <h3>Важное теряется</h3>
-                <p>Горячий клиент, просроченный счёт, выгодное предложение тонут в потоке рутины.</p>
-            </div>
-            <div class="problem-item">
-                <div class="problem-num">04</div>
-                <h3>Договорённости исчезают</h3>
-                <p>После встреч нет протоколов. Задачи не фиксируются, сроки срываются, виноватых нет.</p>
-            </div>
-            <div class="problem-item">
-                <div class="problem-num">05</div>
-                <h3>Решения запаздывают</h3>
-                <p>О проблеме узнают через неделю, когда она уже стоила денег. Конкуренты действуют быстрее.</p>
-            </div>
-            <div class="problem-item">
-                <div class="problem-num">06</div>
-                <h3>Выгорание</h3>
-                <p>Постоянный мониторинг выматывает. На развитие бизнеса не остаётся ни сил, ни времени.</p>
-            </div>
-        </div>
-        </div>
+  <div class="wrap">
+    <div><p class="sec-num">Проблема</p>
+    <h2>Руководитель тонет в операционке</h2>
+    <p class="sec-lead">Узнаёте свой рабочий день?</p></div>
+    <div class="grid g3">
+      <div class="card"><h3>Данные в разных системах</h3><p>CRM, 1С, почта, мессенджеры. Чтобы понять, что происходит, нужно открыть всё и сверить вручную.</p></div>
+      <div class="card"><h3>Утро уходит на сбор</h3><p>Начало дня уходит не на стратегию, а на проверку заявок, оплат и писем.</p></div>
+      <div class="card"><h3>Важное теряется</h3><p>Горячий клиент, просроченный счёт, выгодное предложение тонут в потоке рутины.</p></div>
+      <div class="card"><h3>Договорённости исчезают</h3><p>После встреч нет протоколов. Задачи не фиксируются, сроки срываются.</p></div>
+      <div class="card"><h3>Решения запаздывают</h3><p>О проблеме узнают поздно, когда она уже стоила денег.</p></div>
+      <div class="card"><h3>Выгорание</h3><p>Постоянный мониторинг выматывает. На развитие бизнеса не остаётся ни сил, ни времени.</p></div>
     </div>
+  </div>
 </section>
 
-<section id="features" class="features">
-    <div class="container">
-        <div class="section-header">
-            <div class="section-label">02 / РЕШЕНИЕ</div>
-            <h2 class="section-title">Что берёт на себя</h2>
-            <p class="section-note">«Работает» — есть живая ссылка. «На встрече» — собрано, показываем лично. «В разработке» — ещё делаем.</p>
-        </div>
-
-        <div class="feature-row">
-            <div class="f-num">01</div>
-            <div class="f-name">Утренний доклад</div>
-            <div class="f-desc">К 08:30 в Telegram или MAX приходит сводка за сутки: что случилось, что требует решения, где возможности.</div>
-            <div class="f-status dev">В РАЗРАБОТКЕ</div>
-        </div>
-        <div class="feature-row">
-            <div class="f-num">02</div>
-            <div class="f-name">Интеграции</div>
-            <div class="f-desc">amoCRM, Битрикс24, 1С, InSales, почта. Режим «только чтение»: ничего не меняет в ваших системах.</div>
-            <div class="f-status dev">В РАЗРАБОТКЕ</div>
-        </div>
-        <div class="feature-row">
-            <div class="f-num">03</div>
-            <div class="f-name">Протоколы встреч</div>
-            <div class="f-desc">Запись, расшифровка и договорённости с датами. Аудио обрабатывается локально и не покидает ваш контур.</div>
-            <div class="f-status show">НА ВСТРЕЧЕ</div>
-        </div>
-        <div class="feature-row">
-            <div class="f-num">04</div>
-            <div class="f-name">Команда агентов</div>
-            <div class="f-desc">Аналитик, разработчик и тестировщик доводят задачу до результата и проверяют работу друг друга.</div>
-            <div class="f-status show">НА ВСТРЕЧЕ</div>
-        </div>
-        <div class="feature-row">
-            <div class="f-num">05</div>
-            <div class="f-name">Закупки и цены</div>
-            <div class="f-desc">Автоматический поиск поставщиков и сравнение цен. Находки попадают в утренний доклад.</div>
-            <div class="f-status live"><a href="https://xoolo.ru" target="_blank" rel="noopener">РАБОТАЕТ</a></div>
-        </div>
-        <div class="feature-row">
-            <div class="f-num">06</div>
-            <div class="f-name">Контент без рутины</div>
-            <div class="f-desc">Пост и карточка товара каждый день в Telegram, MAX, VK и Дзен. Полностью автоматически.</div>
-            <div class="f-status live"><a data-tg="biznes_autopilot" href="https://t.me/biznes_autopilot" target="_blank" rel="noopener">РАБОТАЕТ</a></div>
-        </div>
-        <div class="feature-row">
-            <div class="f-num">07</div>
-            <div class="f-name">Голосовые задачи</div>
-            <div class="f-desc">Надиктуйте поручение за рулём или между встречами. Не открывайте ноутбук — просто говорите.</div>
-            <div class="f-status dev">В РАЗРАБОТКЕ</div>
-        </div>
-        <div class="feature-row">
-            <div class="f-num">08</div>
-            <div class="f-name">Производство</div>
-            <div class="f-desc">Отчёт о выполнении плана и загрузке участков для производственных компаний.</div>
-            <div class="f-status dev">В РАЗРАБОТКЕ</div>
-        </div>
+<section id="features" class="alt">
+  <div class="wrap">
+    <p class="sec-num">Решение</p>
+    <h2>Что берёт на себя</h2>
+    <p class="sec-lead">«Работает»: есть живая ссылка. «На встрече»: собрано, показываем лично. «В разработке»: ещё делаем.</p>
+    <div class="grid g4">
+      <div class="card"><div class="card-top"><span class="badge b-dev">В разработке</span></div><h3>Утренний доклад</h3><p>Планируем сводку за сутки к 08:30 в Telegram или MAX: что случилось, что требует решения, где есть возможности.</p></div>
+      <div class="card"><div class="card-top"><span class="badge b-dev">В разработке</span></div><h3>Интеграции</h3><p>amoCRM, Битрикс24, 1С, InSales, почта. Режим «только чтение»: ничего не меняет в ваших системах.</p></div>
+      <div class="card"><div class="card-top"><span class="badge b-meet">На встрече</span></div><h3>Протоколы встреч</h3><p>Запись, расшифровка и договорённости с датами. Аудио обрабатывается локально и не покидает ваш контур.</p></div>
+      <div class="card"><div class="card-top"><span class="badge b-meet">На встрече</span></div><h3>Команда агентов</h3><p>Аналитик, разработчик и тестировщик доводят задачу до результата и проверяют работу друг друга.</p></div>
+      <div class="card"><div class="card-top"><span class="badge b-work">Работает</span></div><h3>Закупки и цены</h3><p>Поиск поставщиков и сравнение цен. В будущем находки будут попадать в утренний доклад.</p></div>
+      <div class="card"><div class="card-top"><span class="badge b-work">Работает</span></div><h3>Контент без рутины</h3><p>Пост и карточка товара каждый день в Telegram, MAX, VK и Дзен.</p></div>
+      <div class="card"><div class="card-top"><span class="badge b-dev">В разработке</span></div><h3>Голосовые задачи</h3><p>Надиктуйте поручение за рулём или между встречами, не открывая ноутбук.</p></div>
+      <div class="card"><div class="card-top"><span class="badge b-dev">В разработке</span></div><h3>Производство</h3><p>Отчёт о выполнении плана и загрузке участков для производственных компаний.</p></div>
     </div>
+  </div>
 </section>
 
 <section id="security">
-    <div class="container">
-        <div class="section-header">
-            <div class="section-label">03 / БЕЗОПАСНОСТЬ</div>
-            <h2 class="section-title">Данные под контролем</h2>
-            <p class="section-note">Эти правила записаны в требованиях до первой строки кода.</p>
-        </div>
-        <div class="deck deck-metrics">
-        <div class="metrics-grid">
-            <div class="metric">
-                <div class="metric-value">0</div>
-                <div class="metric-label">записей не изменяем в ваших системах — режим «только чтение»</div>
-            </div>
-            <div class="metric">
-                <div class="metric-value">РФ</div>
-                <div class="metric-label">хранение данных на серверах в России, по договору поручения обработки</div>
-            </div>
-            <div class="metric">
-                <div class="metric-value">0<span> ПДн</span></div>
-                <div class="metric-label">во внешнюю модель текст уходит без имён, телефонов и реквизитов</div>
-            </div>
-            <div class="metric">
-                <div class="metric-value">1<span> шаг</span></div>
-                <div class="metric-label">отзыв доступа — и чтение источника прекращается</div>
-            </div>
-        </div>
-        </div>
+  <div class="wrap">
+    <p class="sec-num">Безопасность</p>
+    <h2>Данные под контролем</h2>
+    <p class="sec-lead">Эти правила записаны в требованиях до первой строки кода.</p>
+    <div class="grid g4">
+      <div class="fact"><b>0</b><p>записей не изменяем в ваших системах: режим «только чтение»</p></div>
+      <div class="fact"><b>РФ</b><p>хранение данных на серверах в России, по договору поручения обработки</p></div>
+      <div class="fact"><b>0 ПДн</b><p>во внешнюю модель текст уходит без имён, телефонов и реквизитов</p></div>
+      <div class="fact"><b>1 шаг</b><p>отзыв доступа, и чтение источника прекращается</p></div>
     </div>
+  </div>
 </section>
 
-<section id="produkty">
-    <div class="container">
-        <div class="section-header">
-            <div class="section-label">04 / ПРИМЕРЫ</div>
-            <h2 class="section-title">Примеры продуктов</h2>
-            <p class="section-note">Короткие ролики о том, что мы уже сделали.</p>
-        </div>
-        <div class="products-grid">
-            <article class="product">
-                <video controls preload="none" playsinline poster="video/biznes-na-avtopilote.jpg" src="video/biznes-na-avtopilote.mp4"></video>
-                <div class="product-body">
-                    <h3>Бизнес на автопилоте</h3>
-                    <p>Утром — сводка за сутки: заявки, оплаты, встречи и риски из CRM, 1С и почты.</p>
-                </div>
-            </article>
-            <article class="product">
-                <video controls preload="none" playsinline poster="video/kontora-agentov.jpg" src="video/kontora-agentov.mp4"></video>
-                <div class="product-body">
-                    <h3>Контора агентов</h3>
-                    <p>Команда ИИ-ролей ведёт задачу от требований до сервера, наружу — только с вашего «отправляй».</p>
-                </div>
-            </article>
-            <article class="product">
-                <video controls preload="none" playsinline poster="video/shlyuz-k-modelyam.jpg" src="video/shlyuz-k-modelyam.mp4"></video>
-                <div class="product-body">
-                    <h3>Шлюз к моделям</h3>
-                    <p>Три ИИ-модели по одному входу и без ключей на руках: шлюз сам выбирает модель под вопрос.</p>
-                </div>
-            </article>
-            <article class="product">
-                <video controls preload="none" playsinline poster="video/redactdoc.jpg" src="video/redactdoc.mp4"></video>
-                <div class="product-body">
-                    <h3>RedactDoc</h3>
-                    <p>Обезличивает договоры и сканы перед отправкой в ИИ: персональные данные заменяются метками, оригинал не покидает компьютер.</p>
-                </div>
-            </article>
-            <article class="product">
-                <video controls preload="none" playsinline poster="video/podslushka.jpg" src="video/podslushka.mp4"></video>
-                <div class="product-body">
-                    <h3>Подслушка</h3>
-                    <p>Запись и расшифровка звонков на маке: текст, протокол и поиск по разговорам, ничего не уходит в сеть.</p>
-                </div>
-            </article>
-            <article class="product">
-                <video controls preload="none" playsinline poster="video/poisk-postavshchika.jpg" src="video/poisk-postavshchika.mp4"></video>
-                <div class="product-body">
-                    <h3>ПоискПоставщика</h3>
-                    <p>Подбирает поставщика под закупку и объясняет выбор по товару, цене, логистике и надёжности.</p>
-                </div>
-            </article>
-            <article class="product">
-                <video controls preload="none" playsinline poster="video/skarabey.jpg" src="video/skarabey.mp4"></video>
-                <div class="product-body">
-                    <h3>Скарабей</h3>
-                    <p>Сайт магазина красок: по фото стены подбирает ближайшие оттенки прямо в браузере.</p>
-                </div>
-            </article>
-            <article class="product">
-                <video controls preload="none" playsinline poster="video/skaner-cveta.jpg" src="video/skaner-cveta.mp4"></video>
-                <div class="product-body">
-                    <h3>Сканер цвета</h3>
-                    <p>Снимает стену с белым листом и подбирает оттенки из колеровочных карт — всё считается на телефоне.</p>
-                </div>
-            </article>
-            <article class="product">
-                <video controls preload="none" playsinline poster="video/mes.jpg" src="video/mes.mp4"></video>
-                <div class="product-body">
-                    <h3>MES</h3>
-                    <p>План цеха по станкам с учётом мощности и переналадок, отметки оператора сразу видны мастеру.</p>
-                </div>
-            </article>
-            <article class="product">
-                <video controls preload="none" playsinline poster="video/nauchilsya.jpg" src="video/nauchilsya.mp4"></video>
-                <div class="product-body">
-                    <h3>Научился</h3>
-                    <p>Подготовка к ОГЭ: диагностика, прогноз балла и тренажёр с разбором ошибок, без регистрации.</p>
-                </div>
-            </article>
-            <article class="product">
-                <video controls preload="none" playsinline poster="video/letopis-svoih.jpg" src="video/letopis-svoih.mp4"></video>
-                <div class="product-body">
-                    <h3>Летопись своих</h3>
-                    <p>Сайт, где об участнике СВО рассказывают родные и сослуживцы. В ролике демо-стенд, люди вымышлены.</p>
-                </div>
-            </article>
-            <article class="product">
-                <video controls preload="none" playsinline poster="video/tochny-otklik.jpg" src="video/tochny-otklik.mp4"></video>
-                <div class="product-body">
-                    <h3>Точный отклик</h3>
-                    <p>Агент поиска работы: ищет вакансии на девяти площадках, оценивает их и пишет письмо по формуле X‑Y‑Z, а откликается сам человек.</p>
-                </div>
-            </article>
-            <article class="product">
-                <video controls preload="none" playsinline poster="video/yasny-podbor.jpg" src="video/yasny-podbor.mp4"></video>
-                <div class="product-body">
-                    <h3>Ясный подбор</h3>
-                    <p>Шорт-лист для кадровых агентств: код отсекает по стоп-факторам, модель оценивает спорных, у каждого отказа есть причина. В ролике демо-данные, люди вымышлены.</p>
-                </div>
-            </article>
-            <article class="product">
-                <video controls preload="none" playsinline poster="video/nemo.jpg" src="video/nemo.mp4"></video>
-                <div class="product-body">
-                    <h3>Немо</h3>
-                    <p>ИИ-ассистент для компании: ведущие модели в одном окне, персональные данные заменяются метками до отправки в модель. В ролике демо-стенд, данные вымышлены.</p>
-                </div>
-            </article>
-            <article class="product">
-                <video controls preload="none" playsinline poster="video/akademiya.jpg" src="video/akademiya.mp4"></video>
-                <div class="product-body">
-                    <h3>Академия ИИ</h3>
-                    <p>Практический курс работы с ChatGPT, Claude, Gemini и Grok: одна рабочая задача — четыре ответа, данные по светофору. Пилот с 9 ноября.</p>
-                </div>
-            </article>
-        </div>
+<section id="produkty" class="alt">
+  <div class="wrap">
+    <p class="sec-num">Примеры</p>
+    <h2>Примеры продуктов</h2>
+    <p class="sec-lead">Короткие ролики о том, что мы уже сделали.</p>
+    <div class="grid g3">
+      <article class="card product"><div class="shot"><video controls preload="none" playsinline poster="video/biznes-na-avtopilote.jpg" src="video/biznes-na-avtopilote.mp4"></video></div><div class="body"><h3>Бизнес на автопилоте</h3><p>Учебный сценарий утренней сводки: заявки, оплаты, встречи и риски из CRM, 1С и почты.</p></div></article>
+      <article class="card product"><div class="shot"><video controls preload="none" playsinline poster="video/poisk-postavshchika.jpg" src="video/poisk-postavshchika.mp4"></video></div><div class="body"><h3>ПоискПоставщика</h3><p>Подбирает поставщика под закупку и объясняет выбор по товару, цене, логистике и надёжности.</p></div></article>
+      <article class="card product"><div class="shot"><video controls preload="none" playsinline poster="video/mes.jpg" src="video/mes.mp4"></video></div><div class="body"><h3>MES</h3><p>План цеха по станкам с учётом мощности и переналадок, отметки оператора сразу видны мастеру.</p></div></article>
     </div>
+    <details class="more">
+      <summary>Ещё 12 продуктов</summary>
+      <div class="grid g3">
+        <article class="card product"><div class="shot"><video controls preload="none" playsinline poster="video/kontora-agentov.jpg" src="video/kontora-agentov.mp4"></video></div><div class="body"><h3>Контора агентов</h3><p>Команда ИИ-ролей ведёт задачу от требований до сервера, наружу только с вашего «отправляй».</p></div></article>
+        <article class="card product"><div class="shot"><video controls preload="none" playsinline poster="video/shlyuz-k-modelyam.jpg" src="video/shlyuz-k-modelyam.mp4"></video></div><div class="body"><h3>Шлюз к моделям</h3><p>Три ИИ-модели по одному входу и без ключей на руках: шлюз сам выбирает модель под вопрос.</p></div></article>
+        <article class="card product"><div class="shot"><video controls preload="none" playsinline poster="video/redactdoc.jpg" src="video/redactdoc.mp4"></video></div><div class="body"><h3>RedactDoc</h3><p>Обезличивает договоры и сканы перед отправкой в ИИ, оригинал не покидает компьютер.</p></div></article>
+        <article class="card product"><div class="shot"><video controls preload="none" playsinline poster="video/podslushka.jpg" src="video/podslushka.mp4"></video></div><div class="body"><h3>Подслушка</h3><p>Запись и расшифровка звонков на маке: текст, протокол и поиск по разговорам, ничего не уходит в сеть.</p></div></article>
+        <article class="card product"><div class="shot"><video controls preload="none" playsinline poster="video/skarabey.jpg" src="video/skarabey.mp4"></video></div><div class="body"><h3>Скарабей</h3><p>Сайт магазина красок: по фото стены подбирает ближайшие оттенки прямо в браузере.</p></div></article>
+        <article class="card product"><div class="shot"><video controls preload="none" playsinline poster="video/skaner-cveta.jpg" src="video/skaner-cveta.mp4"></video></div><div class="body"><h3>Сканер цвета</h3><p>Снимает стену с белым листом и подбирает оттенки из колеровочных карт, всё считается на телефоне.</p></div></article>
+        <article class="card product"><div class="shot"><video controls preload="none" playsinline poster="video/nauchilsya.jpg" src="video/nauchilsya.mp4"></video></div><div class="body"><h3>Научился</h3><p>Подготовка к ОГЭ: диагностика, прогноз балла и тренажёр с разбором ошибок, без регистрации.</p></div></article>
+        <article class="card product"><div class="shot"><video controls preload="none" playsinline poster="video/letopis-svoih.jpg" src="video/letopis-svoih.mp4"></video></div><div class="body"><h3>Летопись своих</h3><p>Сайт, где об участнике СВО рассказывают родные и сослуживцы. В ролике демо-стенд, люди вымышлены.</p></div></article>
+        <article class="card product"><div class="shot"><video controls preload="none" playsinline poster="video/tochny-otklik.jpg" src="video/tochny-otklik.mp4"></video></div><div class="body"><h3>Точный отклик</h3><p>Агент поиска работы: ищет вакансии на девяти площадках, оценивает их и пишет письмо, а откликается сам человек.</p></div></article>
+        <article class="card product"><div class="shot"><video controls preload="none" playsinline poster="video/yasny-podbor.jpg" src="video/yasny-podbor.mp4"></video></div><div class="body"><h3>Ясный подбор</h3><p>Шорт-лист для кадровых агентств: у каждого отказа есть причина. В ролике демо-данные.</p></div></article>
+        <article class="card product"><div class="shot"><video controls preload="none" playsinline poster="video/nemo.jpg" src="video/nemo.mp4"></video></div><div class="body"><h3>Немо</h3><p>ИИ-ассистент для компании: ведущие модели в одном окне, персональные данные заменяются метками до отправки в модель.</p></div></article>
+        <article class="card product"><div class="shot"><video controls preload="none" playsinline poster="video/akademiya.jpg" src="video/akademiya.mp4"></video></div><div class="body"><h3>Академия ИИ</h3><p>Практический курс работы с ChatGPT, Claude, Gemini и Grok: одна рабочая задача, четыре ответа, данные по светофору.</p></div></article>
+      </div>
+    </details>
+  </div>
 </section>
 
-<section id="akademiya" class="academy-teaser">
-    <div class="container">
-        <article class="academy-card">
-            <div>
-                <span class="f-status show">ПИЛОТ С 09.11</span>
-                <h3>Академия ИИ</h3>
-                <p>Практический курс для сотрудников: одна рабочая задача — в ChatGPT, Claude, Gemini и Grok. Пилот с 9 ноября 2026 года. Принимаем заявки на корпоративные группы после пилота.</p>
-            </div>
-            <a href="academy.html" class="btn btn-ghost">Программа и заявка →</a>
-        </article>
+<section id="akademiya">
+  <div class="wrap">
+    <div class="academy">
+      <div>
+        <p class="sec-num">Обучение</p>
+        <h2>Академия ИИ</h2>
+        <p>Практический курс для сотрудников: одна рабочая задача в ChatGPT, Claude, Gemini и Grok. Принимаем заявки на корпоративные группы.</p>
+        <a class="btn btn-secondary" href="academy.html">Программа и заявка</a>
+      </div>
+      <div class="card"><span class="badge b-pilot">Корпоративные группы</span><h3>Четыре ответа на одну задачу</h3><p>Данные по светофору: что можно отдавать модели, что нельзя.</p></div>
     </div>
+  </div>
 </section>
 
-<section id="cta" class="cta">
-    <div class="container">
-        <h2>Начните с одного утра</h2>
-        <p>Получите первый отчёт бесплатно и увидите, сколько времени и возможностей вы теряете каждый день.</p>
-        <div class="yform">
-            <iframe src="https://forms.yandex.ru/u/6ab77bf002848f02d3020c48/?iframe=1" name="ya-form-6ab77bf002848f02d3020c48" title="Форма заявки" width="100%" height="640" loading="lazy"></iframe>
-        </div>
-        <p class="form-msg">Форма не загрузилась? <a href="https://forms.yandex.ru/u/6ab77bf002848f02d3020c48/" target="_blank" rel="noopener">Откройте её в новой вкладке</a>.</p>
+<section id="cta" class="alt cta">
+  <div class="wrap">
+    <div class="card">
+      <h2>Начните с одного утра</h2>
+      <p class="sec-lead">Принимаем заявки на бесплатный первый отчёт. Расскажите, что вы хотите видеть в утренней сводке.</p>
+      <div class="yform"><iframe src="https://forms.yandex.ru/u/6ab77bf002848f02d3020c48/?iframe=1" name="ya-form-6ab77bf002848f02d3020c48" title="Форма заявки" width="100%" height="640" loading="lazy"></iframe></div>
+      <p class="consent">Форма не загрузилась? <a href="https://forms.yandex.ru/u/6ab77bf002848f02d3020c48/" target="_blank" rel="noopener">Откройте её в новой вкладке</a>.</p>
+      <p class="consent">При отправке заявки вы даёте согласие на обработку персональных данных согласно <a href="policy.html">политике обработки ПДн</a>.</p>
     </div>
+  </div>
 </section>
+</main>
 
 <footer>
-    <div class="container footer-inner">
-        <div>© 2026 Нейромануфактура · <a href="policy.html">Политика обработки персональных данных</a></div>
-        <div><a data-tg="biznes_autopilot" href="https://t.me/biznes_autopilot" target="_blank" rel="noopener">Telegram</a> · <a href="https://max.ru/join/--P-xPtxLRxEVLOqEf619dGRbH2Q3LsIaH8E2Se096Y" target="_blank" rel="noopener">MAX</a></div>
-    </div>
+  <div class="wrap">
+    <span>© 2026 Нейромануфактура · <a href="policy.html">Политика обработки персональных данных</a></span>
+    <span><a data-tg="biznes_autopilot" href="https://t.me/biznes_autopilot" target="_blank" rel="noopener">Telegram</a> · <a href="https://max.ru/join/--P-xPtxLRxEVLOqEf619dGRbH2Q3LsIaH8E2Se096Y" target="_blank" rel="noopener">MAX</a></span>
+  </div>
 </footer>
-
 <script>
-(function () {
-    document.querySelectorAll('[data-tg]').forEach(function (a) {
-        a.addEventListener('click', function (e) {
-            e.preventDefault();
-            var n = a.getAttribute('data-tg');
-            window.location.href = 'tg://resolve?domain=' + n;
-            setTimeout(function () {
-                if (document.hasFocus()) window.open('https://t.me/' + n, '_blank', 'noopener');
-            }, 2000);
-        });
-    });
-
-    var fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var wide = window.matchMedia('(min-width: 901px)').matches;
-    if (!fine || reduce || !wide) return;
-
-    function tilt(el, rx, ry) {
-        var parent = el.parentElement;
-        parent.addEventListener('pointermove', function (e) {
-            var b = parent.getBoundingClientRect();
-            var x = (e.clientX - b.left) / b.width - 0.5;
-            var y = (e.clientY - b.top) / b.height - 0.5;
-            el.style.transform = 'rotateX(' + (rx - y * 10) + 'deg) rotateY(' + (ry + x * 16) + 'deg)';
-        });
-        parent.addEventListener('pointerleave', function () {
-            el.style.transform = '';
-        });
-    }
-    var slab = document.querySelector('.slab');
-    var board = document.querySelector('.problems-grid');
-    var keys = document.querySelector('.deck-metrics .metrics-grid');
-    if (slab) tilt(slab, 12, -16);
-    if (board) tilt(board, 16, -8);
-    if (keys) tilt(keys, 14, 8);
-})();
+document.querySelectorAll('[data-tg]').forEach(function (a) {
+  a.addEventListener('click', function (e) {
+    e.preventDefault();
+    var n = a.getAttribute('data-tg');
+    window.location.href = 'tg://resolve?domain=' + n;
+    setTimeout(function () { if (document.hasFocus()) window.open('https://t.me/' + n, '_blank', 'noopener'); }, 2000);
+  });
+});
 </script>
 <script src="https://forms.yandex.ru/_static/embed.js"></script>
 </body>
